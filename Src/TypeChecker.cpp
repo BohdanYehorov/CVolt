@@ -647,7 +647,7 @@ namespace Volt
             if (!Type) return nullptr;
             SizeOf->CompileTimeValue = ExprResult::CreateInteger(
                 CContext.GetIntegerType(32, false),
-                Type->GetSize(), MainArena);
+                llvm::APSInt(llvm::APInt(32, Type->GetSize()), true), MainArena);
             return SizeOf->CompileTimeValue;
         }
 
@@ -655,7 +655,8 @@ namespace Volt
         if (!Value) return nullptr;
         SizeOf->CompileTimeValue = ExprResult::CreateInteger(
             CContext.GetIntegerType(32, false),
-            Value->GetType()->GetSize(), MainArena);
+            llvm::APSInt(llvm::APInt(32,
+                Value->GetType()->GetSize()), true), MainArena);
         return SizeOf->CompileTimeValue;
     }
 
@@ -667,7 +668,8 @@ namespace Volt
             if (!Type) return nullptr;
             AlignOf->CompileTimeValue = ExprResult::CreateInteger(
                 CContext.GetIntegerType(32, false),
-                Type->GetAlignment(), MainArena);
+                llvm::APSInt(llvm::APInt(32,
+                    Type->GetAlignment()), true), MainArena);
             return AlignOf->CompileTimeValue;
         }
 
@@ -675,7 +677,8 @@ namespace Volt
         if (!Value) return nullptr;
         AlignOf->CompileTimeValue = ExprResult::CreateInteger(
             CContext.GetIntegerType(32, false),
-            Value->GetType()->GetAlignment(), MainArena);
+            llvm::APSInt(llvm::APInt(32,
+                Value->GetType()->GetAlignment()), true), MainArena);
         return AlignOf->CompileTimeValue;
     }
 
@@ -1030,8 +1033,7 @@ namespace Volt
                 ExprResult* Length = VisitToRValue(Arr->Length);
                 if (Length && Length->GetType()->IsIntegerType())
                 {
-                    UInt64 Len = Length->GetType()->IsSignedIntegerType() ?
-                        static_cast<UInt64>(Length->GetInt()) : Length->GetUInt();
+                    UInt64 Len = Length->GetInt().getRawData()[0];
                     Arr->ResolvedType = CContext.GetArrayType(VisitType(Arr->BaseType), Len);
                     return { Arr->ResolvedType, 0 };
                 }

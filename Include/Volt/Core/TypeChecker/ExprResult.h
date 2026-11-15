@@ -12,6 +12,7 @@
 #include "Volt/Core/Memory/AlignedStorage.h"
 #include "Volt/Support/ErrorHandling.h"
 #include "SemaResult.h"
+#include <llvm/ADT/APSInt.h>
 
 namespace Volt
 {
@@ -22,40 +23,42 @@ namespace Volt
 		GENERATED_BODY(ExprResult, SemaResult)
 	public:
 		static ExprResult* CreateRaw(CompilationContext& CContext);
-		static ExprResult* CreateInteger(QualType IntType, Int64 Integer, Arena& MainArena);
-		static ExprResult* CreateFloat(QualType FloatType, double Float, Arena& MainArena);
+		static ExprResult* CreateInteger(QualType IntType, const llvm::APSInt& Integer, Arena& MainArena);
+		static ExprResult* CreateFloat(QualType FloatType, const llvm::APFloat& Float, Arena& MainArena);
 		static ExprResult* CreateBool(QualType BoolType, bool Bool, Arena& MainArena);
 		static ExprResult* CreateChar(QualType CharType, char Char, Arena& MainArena);
 		static ExprResult* CreatePointer(QualType PointerType, ExprAddress* Pointer, Arena& MainArena);
 		static ExprResult* CreateEmpty(QualType Type, Arena& MainArena);
 
 		template <typename T>
-		static ExprResult* CreateFromType(QualType Type, T Value, Arena& TypesArena);
+		static ExprResult* CreateFromType(QualType Type, const T& Value, Arena& TypesArena);
 
 	private:
-		AlignedStorage<Int64, UInt64, char, bool, double, ExprAddress*> Storage;
+		AlignedStorage<llvm::APSInt, char, bool, llvm::APFloat, ExprAddress*> Storage;
 		bool bIsEmpty = true;
 
 	public:
-		[[nodiscard]] Int64 GetInt() const
+		~ExprResult();
+
+		[[nodiscard]] const llvm::APSInt& GetInt() const
 		{
 			VoltAssert(!bIsEmpty);
-			VoltAssert(Type->IsSignedIntegerType());
-			return Storage.As<Int64>();
+			VoltAssert(Type->IsIntegerType());
+			return Storage.As<llvm::APSInt>();
 		}
 
-		[[nodiscard]] UInt64 GetUInt() const
+		[[nodiscard]] const llvm::APSInt& GetUInt() const
 		{
 			VoltAssert(!bIsEmpty);
 			VoltAssert(Type->IsUnsignedIntegerType());
-			return Storage.As<UInt64>();
+			return Storage.As<llvm::APSInt>();
 		}
 
-		[[nodiscard]] double GetFloat() const
+		[[nodiscard]] const llvm::APFloat& GetFloat() const
 		{
 			VoltAssert(!bIsEmpty);
 			VoltAssert(Type->IsFloatingPointType());
-			return Storage.As<double>();
+			return Storage.As<llvm::APFloat>();
 		}
 
 		[[nodiscard]] bool GetBool() const
@@ -123,17 +126,48 @@ namespace Volt
 		template <typename Func>
 		ExprResult* CreateBinaryForInt(
 			ExprResult* Right, Func Fun, CompilationContext& CContext) const;
+
+		template <typename T>
+		static llvm::APSInt CreateAPInt(IntegerType* Type, T Value)
+		{
+			return llvm::APSInt(llvm::APInt(Type->GetBitWidth(), Value), !Type->IsSigned());
+		}
+
+		template <typename T>
+		static std::enable_if_t<std::numeric_limits<T>::is_integer, llvm::APFloat>
+		CreateAPFloatFromInt(FloatingPointType* Type, T Value)
+		{
+			bool IsSigned = std::numeric_limits<T>::is_signed;
+			llvm::APFloat F(Type->GetFloatSemantics());
+			F.convertFromAPInt(llvm::APInt(Type->GetBitWidth(),
+				Value), IsSigned, llvm::APFloat::rmNearestTiesToEven);
+			return F;
+		}
+
+		static llvm::APFloat ConvertAPIntToAPFloat(const llvm::APSInt& Int, IntegerType* From, FloatingPointType* To)
+		{
+			llvm::APFloat F(To->GetFloatSemantics());
+			F.convertFromAPInt(Int, From->IsSigned(), llvm::APFloat::rmNearestTiesToEven);
+			return F;
+		}
 	};
 
 	template<typename T>
-	ExprResult *ExprResult::CreateFromType(QualType Type, T Value, Arena &TypesArena)
+	ExprResult *ExprResult::CreateFromType(QualType Type, const T& Value, Arena &TypesArena)
 	{
 		switch (Type->GetCategory())
 		{
 			case TypeCategory::Integer:
-				return CreateInteger(Type, Value, TypesArena);
+			{
+				auto* IntType = StaticCast<IntegerType>(Type.GetType());
+				return CreateInteger(Type, llvm::APSInt(
+					llvm::APInt(IntType->GetBitWidth(), Value), !IntType->IsSigned()), TypesArena);
+			}
 			case TypeCategory::FloatingPoint:
-				return CreateFloat(Type, Value, TypesArena);
+			{
+				auto* FPType = StaticCast<FloatingPointType>(Type.GetType());
+				return CreateFloat(Type, llvm::APFloat(FPType->GetFloatSemantics(), Value), TypesArena);
+			}
 			case TypeCategory::Boolean:
 				return CreateBool(Type, Value, TypesArena);
 			case TypeCategory::Char:

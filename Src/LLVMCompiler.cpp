@@ -29,8 +29,7 @@ namespace Volt
                 case TypeCategory::Integer:
                     return Create<IRValue>(llvm::ConstantInt::get(
                         CContext.GetLLVMType(Value->GetType().GetType()),
-                        Value->GetType()->IsSignedIntegerType() ? Value->GetInt() : Value->GetUInt(),
-                        Value->GetType()->IsSignedIntegerType()), Value->GetType().GetType());
+                        Value->GetInt()), Value->GetType().GetType());
                 case TypeCategory::FloatingPoint:
                     return Create<IRValue>(llvm::ConstantFP::get(
                         CContext.GetLLVMType(Value->GetType().GetType()),
@@ -143,7 +142,7 @@ namespace Volt
     IRValue* LLVMCompiler::CompileInt(const IntegerNode *Int)
     {
         return Create<IRValue>(llvm::ConstantInt::get(
-            CContext.GetLLVMType(Int->CompileTimeValue->GetType().GetType()), Int->Value, Int->IsSigned),
+            CContext.GetLLVMType(Int->CompileTimeValue->GetType().GetType()), Int->Value),
             Int->CompileTimeValue->GetType().GetType());
     }
 
@@ -214,14 +213,6 @@ namespace Volt
 
     IRValue *LLVMCompiler::CompileIdentifier(const IdentifierNode *Identifier)
     {
-        // llvm::StringRef Value = Identifier->Value;
-        //
-        // if (auto Iter = SymbolTable.find(Value); Iter != SymbolTable.end())
-        //     return Iter->second;
-        //
-        // if (auto Iter = GlobalVariables.find(Value); Iter != GlobalVariables.end())
-        //     return Iter->second;
-
         if (Identifier->ResolvedVarInfo)
         {
             if (Identifier->ResolvedVarInfo->CodeGenValue)

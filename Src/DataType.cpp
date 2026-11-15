@@ -213,6 +213,18 @@ namespace Volt
 		}
 	}
 
+	const llvm::fltSemantics& FloatingPointType::GetFloatSemantics() const
+	{
+		switch (BitWidth)
+		{
+			case 16:  return llvm::APFloat::IEEEhalf();
+			case 32:  return llvm::APFloat::IEEEsingle();
+			case 64:  return llvm::APFloat::IEEEdouble();
+			case 128: return llvm::APFloat::IEEEquad();
+			default:  VoltUnreachableFmt("Invalid floating point bit width: {}", BitWidth);
+		}
+	}
+
 	std::string PointerType::ToString() const
 	{
 		if (BaseType.GetQuals() == 0)

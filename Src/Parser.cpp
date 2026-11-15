@@ -4,6 +4,7 @@
 
 #include "Volt/Core/Parser/Parser.h"
 #include "Volt/Core/TypeChecker/ExprResult.h"
+#include <llvm/IR/Type.h>
 
 #include <charconv>
 
@@ -1558,11 +1559,10 @@ namespace Volt
             default: VoltUnreachable("Invalid integer type");
         }
 
-        UInt64 Value;
         llvm::StringRef NumStr = GetTokenLexeme(Tok);
-        std::from_chars(NumStr.data(), NumStr.data() + NumStr.size(), Value);
         return NodesArena.Create<IntegerNode>(
-            BitWidth, Value, IsSigned, Tok.Pos, Tok.Line, Tok.Column);
+            BitWidth, llvm::APSInt(llvm::APInt(BitWidth, NumStr, 10), IsSigned),
+            IsSigned, Tok.Pos, Tok.Line, Tok.Column);
     }
 
     ASTNode* Parser::CreateFloatingPoint(const Token &Tok) const
@@ -1570,20 +1570,19 @@ namespace Volt
         using enum TokenType;
 
         size_t BitWidth;
+        const llvm::fltSemantics* Semantics;
         switch (Tok.Type)
         {
-            case NumberF16:  BitWidth = 16;  break;
-            case NumberF32:  BitWidth = 32;  break;
-            case NumberF64:  BitWidth = 64;  break;
-            case NumberF128: BitWidth = 128; break;
+            case NumberF16:  BitWidth = 16;  Semantics = &llvm::APFloat::IEEEhalf();    break;
+            case NumberF32:  BitWidth = 32;  Semantics = &llvm::APFloat::IEEEsingle();  break;
+            case NumberF64:  BitWidth = 64;  Semantics = &llvm::APFloat::IEEEdouble();  break;
+            case NumberF128: BitWidth = 128; Semantics = &llvm::APFloat::IEEEquad();    break;
             default: VoltUnreachable("Invalid floating point type");
         }
 
-        double Value;
         llvm::StringRef NumStr = GetTokenLexeme(Tok);
-        std::from_chars(NumStr.data(), NumStr.data() + NumStr.size(), Value);
         return NodesArena.Create<FloatingPointNode>(
-            BitWidth, Value, Tok.Pos, Tok.Line, Tok.Column);
+            BitWidth, llvm::APFloat(*Semantics, NumStr), Tok.Pos, Tok.Line, Tok.Column);
     }
 
     bool Parser::ParseExpressionsSeparatedByComma(ArgsVector<ASTNode*> &Nodes, TokenType StopToken)

@@ -119,9 +119,9 @@ namespace Volt
 				if (!FromIntType || !ToIntType)
 					return nullptr;
 
-				return FromIntType->GetBitWidth() < ToIntType->GetBitWidth() ? ToIntType->IsSigned() ?
+				return FromIntType->GetBitWidth() < ToIntType->GetBitWidth() ? FromIntType->IsSigned() ?
 					Builder.CreateSExt(Value, CContext.GetLLVMType(To))   :
-					Builder.CreateZExt(Value, CContext.GetLLVMType(Type)) :
+					Builder.CreateZExt(Value, CContext.GetLLVMType(To)) :
 					Builder.CreateTrunc(Value, CContext.GetLLVMType(To));
 			}
 

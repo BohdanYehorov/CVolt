@@ -12,6 +12,8 @@
 #include "Volt/Core/Enums/NodeKind.h"
 #include "Volt/ADT/Array.h"
 #include <llvm/ADT/TinyPtrVector.h>
+#include <llvm/ADT/APSInt.h>
+#include <llvm/ADT/APFloat.h>
 #include <string>
 #include <algorithm>
 
@@ -79,12 +81,12 @@ namespace Volt
         GENERATED_NODE_BODY(IntegerNode, ASTNode)
     public:
         size_t BitWidth;
-        Int64 Value;
+        llvm::APSInt Value;
         bool IsSigned;
-        IntegerNode(size_t BitWidth, Int64 Value, bool IsSigned,
+        IntegerNode(size_t BitWidth, llvm::APSInt&& Value, bool IsSigned,
             size_t Pos, size_t Line, size_t Column)
             : ASTNode(Pos, Line, Column), BitWidth(BitWidth),
-            Value(Value), IsSigned(IsSigned) {}
+            Value(std::move(Value)), IsSigned(IsSigned) {}
     };
 
     class FloatingPointNode : public ASTNode
@@ -92,9 +94,9 @@ namespace Volt
         GENERATED_NODE_BODY(FloatingPointNode, ASTNode)
     public:
         size_t BitWidth;
-        double Value;
-        FloatingPointNode(size_t BitWidth, double Value, size_t Pos, size_t Line, size_t Column)
-            : ASTNode(Pos, Line, Column), BitWidth(BitWidth), Value(Value) {}
+        llvm::APFloat Value;
+        FloatingPointNode(size_t BitWidth, llvm::APFloat&& Value, size_t Pos, size_t Line, size_t Column)
+            : ASTNode(Pos, Line, Column), BitWidth(BitWidth), Value(std::move(Value)) {}
     };
 
     class BoolNode : public ASTNode

@@ -314,6 +314,7 @@ namespace Volt
         CastKind CastTo(DataType *To) const override;
 
         [[nodiscard]] size_t GetBitWidth() const { return BitWidth; }
+        [[nodiscard]] const llvm::fltSemantics& GetFloatSemantics() const;
     };
 
     class PointerType : public DataType, public llvm::FoldingSetNode
