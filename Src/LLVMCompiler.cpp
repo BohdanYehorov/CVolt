@@ -133,7 +133,7 @@ namespace Volt
         {
             CompileNode(Stmt);
 
-            if (Builder.GetInsertBlock()->getTerminator())
+            if (BlockHasTerminator(Builder.GetInsertBlock()))
                 break;
         }
         return nullptr;
@@ -715,13 +715,13 @@ namespace Volt
 
         Builder.SetInsertPoint(ThenBB);
         CompileNode(If->Branch);
-        if (!Builder.GetInsertBlock()->getTerminator())
+        if (!BlockHasTerminator(Builder.GetInsertBlock()))
             Builder.CreateBr(MergeBB);
 
         Builder.SetInsertPoint(ElseBB);
         if (If->ElseBranch)
             CompileNode(If->ElseBranch);
-        if (!Builder.GetInsertBlock()->getTerminator())
+        if (!BlockHasTerminator(Builder.GetInsertBlock()))
             Builder.CreateBr(MergeBB);
 
         if (!MergeBB->getParent())
@@ -758,7 +758,7 @@ namespace Volt
         LoopEndStack.pop();
         LoopHeaderStack.pop();
 
-        if (!Builder.GetInsertBlock()->getTerminator())
+        if (!BlockHasTerminator(Builder.GetInsertBlock()))
             Builder.CreateBr(LoopHeader);
 
         if (!EndBB->getParent())
@@ -1063,7 +1063,7 @@ namespace Volt
 
             llvm::BasicBlock* Bb = Builder.GetInsertBlock();
 
-            if (!Bb->getTerminator())
+            if (!BlockHasTerminator(Bb))
             {
                 if (Data.Func->getReturnType()->isVoidTy())
                     Builder.CreateRetVoid();

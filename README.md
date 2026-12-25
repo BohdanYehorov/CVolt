@@ -20,7 +20,7 @@ Volt - programming language, designed as scripting for embedding in C++ applicat
 - Struct-like classes with methods
 
 ## Requirements
-- LLVM 21.1.0
+- LLVM 21.1.0 or latest
 - C++20
 - CMake + Ninja
 - Platform: Linux x64 (tested), Windows x64 (likely works), x86 not supported

@@ -9,15 +9,12 @@
 #include "Volt/Debug/DebugOutput/DebugOutput.h"
 #include <fstream>
 #include <sstream>
-#include <Volt/Tests/Fuzzer/ParserFuzzer.h>
-
-#include "Volt/Core/Functions/FunctionTable.h"
 
 int main(int Argc, char* Argv[])
 {
     Volt::JITEngine::Init();
 
-#ifdef _DEBUG
+#ifndef NDEBUG
     std::ifstream File("../VoltFiles/test.volt");
     if (!File.is_open())
         return -1;
@@ -82,7 +79,7 @@ int main(int Argc, char* Argv[])
     Volt::Lexer MyLexer(CContext);
     MyLexer.Lex();
 
-#ifdef _DEBUG
+#ifndef NDEBUG
     DebugOutput.WriteTokens();
 #endif
 
@@ -92,7 +89,7 @@ int main(int Argc, char* Argv[])
     Volt::TypeChecker MyTypeChecker(CContext, FuncTable);
     MyTypeChecker.Check();
 
-#ifdef _DEBUG
+#ifndef NDEBUG
     DebugOutput.WriteAST();
 #endif
 
@@ -107,18 +104,18 @@ int main(int Argc, char* Argv[])
     Volt::LLVMCompiler MyCompiler(CContext);
     MyCompiler.Compile();
 
-#ifdef _DEBUG
+#ifndef NDEBUG
     DebugOutput.WriteIR();
 #endif
 
-#ifdef _DEBUG
+#ifndef NDEBUG
     std::cout << "=======================Output=======================\n\n";
 #endif
 
     Volt::JITEngine Engine(CContext, FuncTable);
     auto Res = Engine.CallFunction<Volt::Int32>("Main");
 
-#ifdef _DEBUG
+#ifndef NDEBUG
     std::cout << "\n====================================================\n";
 #endif
 

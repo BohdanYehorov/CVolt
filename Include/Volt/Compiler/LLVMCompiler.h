@@ -141,6 +141,8 @@ namespace Volt
         void FillArray(const ArrayNode *Array, llvm::AllocaInst *Alloca);
         void FillArgs(llvm::ArrayRef<ASTNode*> ParamNodes, ArgsVector<llvm::Value*>& Params);
 
+        static bool BlockHasTerminator(llvm::BasicBlock* BB) { return !BB->empty() && BB->back().isTerminator(); }
+
         template <typename T, typename ...Args_>
         [[nodiscard]] T *Create(Args_&&... Args) { return CompilerArena.Create<T>(std::forward<Args_>(Args)...); }
     };
