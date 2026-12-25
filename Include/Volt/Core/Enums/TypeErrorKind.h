@@ -49,7 +49,9 @@ namespace Volt
 		ArrayElementTypeMismatch,
 		InvalidArrayLiteral,
 		MemberNotIdentifier,
-		AccessToNonClassType
+		AccessToNonClassType,
+		NegateUnsignedValue,
+		TooLargeIntegerValue
 	};
 }
 

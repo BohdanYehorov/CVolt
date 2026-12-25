@@ -123,7 +123,7 @@ namespace Volt
         ASTNode* ParsePostfix();
         ASTNode* ParsePrimary();
 
-        [[nodiscard]] ASTNode* CreateInteger(const Token& Tok) const;
+        [[nodiscard]] ASTNode* CreateInteger(const Token& Tok);
         [[nodiscard]] ASTNode* CreateFloatingPoint(const Token& Tok) const;
 
         bool ParseExpressionsSeparatedByComma(ArgsVector<ASTNode*>& Nodes, TokenType StopToken);

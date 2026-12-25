@@ -854,8 +854,6 @@ namespace Volt
     void LLVMCompiler::CreateFunction(llvm::StringRef Name, const FunctionNodeBase* FuncNode,
     DataType *ReturnType, ArgsVector<llvm::Type *> &LLVMParams, DataType *ThisType)
     {
-        //NameMangler NameBuilder(ThisType == nullptr ? IRNameKind::Function : IRNameKind::Method);
-
         bool IsAggregateRetType = ReturnType->IsAggregateType();
         llvm::Type* RetType = CContext.GetLLVMType(ReturnType);
         LLVMParams.reserve(FuncNode->Params.size() + IsAggregateRetType + (ThisType != nullptr));

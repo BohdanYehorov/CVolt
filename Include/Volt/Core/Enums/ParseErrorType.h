@@ -22,7 +22,8 @@ namespace Volt
 		ReturnOutsideFunction,
 		BreakOutsideLoop,
 		ContinueOutsideLoop,
-		FunctionDefinitionNotAllowed
+		FunctionDefinitionNotAllowed,
+		LargeIntegerLiteral
 	};
 }
 

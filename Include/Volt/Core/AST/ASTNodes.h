@@ -81,9 +81,9 @@ namespace Volt
         GENERATED_NODE_BODY(IntegerNode, ASTNode)
     public:
         size_t BitWidth;
-        llvm::APSInt Value;
+        llvm::APInt Value;
         bool IsSigned;
-        IntegerNode(size_t BitWidth, llvm::APSInt&& Value, bool IsSigned,
+        IntegerNode(size_t BitWidth, llvm::APInt&& Value, bool IsSigned,
             size_t Pos, size_t Line, size_t Column)
             : ASTNode(Pos, Line, Column), BitWidth(BitWidth),
             Value(std::move(Value)), IsSigned(IsSigned) {}

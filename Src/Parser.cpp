@@ -1540,7 +1540,7 @@ namespace Volt
         return CreateErrorNode(Tok.Pos, Tok.Line, Tok.Column);
     }
 
-    ASTNode* Parser::CreateInteger(const Token &Tok) const
+    ASTNode* Parser::CreateInteger(const Token &Tok)
     {
         using enum TokenType;
 
@@ -1560,8 +1560,19 @@ namespace Volt
         }
 
         llvm::StringRef NumStr = GetTokenLexeme(Tok);
+
+        llvm::APInt Num;
+        NumStr.getAsInteger(10, Num);
+
+        if (Num.getActiveBits() > 128)
+        {
+            SendError(ParseErrorType::LargeIntegerLiteral, Tok.Line, Tok.Column);
+            return CreateErrorNode(Tok.Pos, Tok.Line, Tok.Column);
+        }
+
+        Num = Num.zextOrTrunc(128);
         return NodesArena.Create<IntegerNode>(
-            BitWidth, llvm::APSInt(llvm::APInt(BitWidth, NumStr, 10), IsSigned),
+            BitWidth, std::move(Num),
             IsSigned, Tok.Pos, Tok.Line, Tok.Column);
     }
 

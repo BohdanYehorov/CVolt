@@ -176,6 +176,8 @@ namespace Volt
         void VisitClassAndMethodDecls();
         void VisitFunctionBodies();
 
+        std::optional<llvm::APSInt> CheckAndGetInt(IntegerNode* Int, bool Negate = false);
+
         friend class LLVMCompiler;
     };
 }

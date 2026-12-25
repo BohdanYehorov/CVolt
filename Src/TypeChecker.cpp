@@ -114,8 +114,11 @@ namespace Volt
 
     SemaResult *TypeChecker::VisitInt(IntegerNode *Int)
     {
+        std::optional<llvm::APSInt> I = CheckAndGetInt(Int);
+        if (!I) return nullptr;
+
         Int->CompileTimeValue = ExprResult::CreateInteger(QualType(CContext.GetIntegerType(
-            Int->BitWidth, Int->IsSigned), QualType::CONST), Int->Value, MainArena);
+            Int->BitWidth, Int->IsSigned), QualType::CONST), I.value(), MainArena);
         return Int->CompileTimeValue;
     }
 
@@ -292,6 +295,20 @@ namespace Volt
     SemaResult *TypeChecker::VisitUnary(UnaryOpNode *Unary)
     {
         using enum OperatorType;
+
+        if (Unary->Type == UnMinus)
+        {
+            if (auto* Int = Cast<IntegerNode>(Unary->Operand))
+            {
+                std::optional<llvm::APSInt> I = CheckAndGetInt(Int, true);
+                if (!I) return nullptr;
+
+                Unary->CompileTimeValue = ExprResult::CreateInteger(
+                    QualType(CContext.GetIntegerType(Int->BitWidth, Int->IsSigned),
+                        QualType::CONST), I.value(), MainArena);
+                return Unary->CompileTimeValue;
+            }
+        }
 
         ExprResult* Operand = VisitToRValue(Unary->Operand);
         if (!Operand)
@@ -1253,5 +1270,26 @@ namespace Volt
 
             Variables.ExitScope();
         }
+    }
+
+    std::optional<llvm::APSInt> TypeChecker::CheckAndGetInt(IntegerNode *Int, bool Negate)
+    {
+        if (!Int->IsSigned && Negate)
+        {
+            SendError(TypeErrorKind::NegateUnsignedValue, Int);
+            return std::nullopt;
+        }
+
+        llvm::APSInt I = llvm::APSInt(Int->Value.zext(Int->Value.getBitWidth() + 1), !Int->IsSigned);
+        if (Negate) I.negate();
+
+        llvm::APSInt Res = I.trunc(Int->BitWidth);
+        if (!llvm::APSInt::isSameValue(I, Res))
+        {
+            SendError(TypeErrorKind::TooLargeIntegerValue, Int);
+            return std::nullopt;
+        }
+
+        return Res;
     }
 }
